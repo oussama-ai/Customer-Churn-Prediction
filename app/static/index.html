@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Customer Churn Prediction</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; background: #f3f6fb; color: #172033; }
+    body { margin: 0; padding: 2rem 1rem; }
+    main { max-width: 860px; margin: auto; padding: 2rem; background: white; border-radius: 14px; box-shadow: 0 8px 32px #1c315012; }
+    h1 { margin-top: 0; }
+    p { color: #536178; }
+    form { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
+    label { display: grid; gap: .35rem; font-size: .92rem; font-weight: 600; }
+    input, select, button { box-sizing: border-box; width: 100%; padding: .7rem; border: 1px solid #cbd4e1; border-radius: 7px; font: inherit; }
+    button { grid-column: 1 / -1; color: white; background: #2459c4; border: 0; cursor: pointer; font-weight: 700; }
+    button:disabled { opacity: .65; cursor: wait; }
+    #result { margin-top: 1.25rem; padding: 1rem; border-radius: 7px; background: #eef4ff; }
+    #result[hidden] { display: none; }
+    #result.error { background: #fff0ef; color: #87251f; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Customer Churn Prediction</h1>
+    <p>Enter account and service details to get a prediction from the trained Random Forest model.</p>
+    <form id="customer-form">
+      <label>Gender<select name="gender"><option>Female</option><option>Male</option></select></label>
+      <label>Senior citizen<select name="senior_citizen"><option>No</option><option>Yes</option></select></label>
+      <label>Partner<select name="partner"><option>No</option><option>Yes</option></select></label>
+      <label>Dependents<select name="dependents"><option>No</option><option>Yes</option></select></label>
+      <label>Tenure months<input name="tenure_months" type="number" min="0" max="72" value="12" required></label>
+      <label>Phone service<select name="phone_service"><option>Yes</option><option>No</option></select></label>
+      <label>Multiple lines<select name="multiple_lines"><option>No</option><option>Yes</option><option>No phone service</option></select></label>
+      <label>Internet service<select name="internet_service"><option>DSL</option><option>Fiber optic</option><option>No</option></select></label>
+      <label>Online security<select name="online_security"><option>No</option><option>Yes</option><option>No internet service</option></select></label>
+      <label>Online backup<select name="online_backup"><option>No</option><option>Yes</option><option>No internet service</option></select></label>
+      <label>Device protection<select name="device_protection"><option>No</option><option>Yes</option><option>No internet service</option></select></label>
+      <label>Tech support<select name="tech_support"><option>No</option><option>Yes</option><option>No internet service</option></select></label>
+      <label>Streaming TV<select name="streaming_tv"><option>No</option><option>Yes</option><option>No internet service</option></select></label>
+      <label>Streaming movies<select name="streaming_movies"><option>No</option><option>Yes</option><option>No internet service</option></select></label>
+      <label>Contract<select name="contract"><option>Month-to-month</option><option>One year</option><option>Two year</option></select></label>
+      <label>Paperless billing<select name="paperless_billing"><option>Yes</option><option>No</option></select></label>
+      <label>Payment method<select name="payment_method"><option>Electronic check</option><option>Mailed check</option><option>Bank transfer (automatic)</option><option>Credit card (automatic)</option></select></label>
+      <label>Monthly charges<input name="monthly_charges" type="number" min="0" max="1000" step="0.01" value="79.85" required></label>
+      <label>Total charges<input name="total_charges" type="number" min="0" max="100000" step="0.01" value="958.20" required></label>
+      <button id="submit-button" type="submit">Predict churn</button>
+    </form>
+    <section id="result" aria-live="polite" hidden></section>
+  </main>
+  <script>
+    const form = document.querySelector("#customer-form");
+    const result = document.querySelector("#result");
+    const button = document.querySelector("#submit-button");
+    const numericFields = new Set(["tenure_months", "monthly_charges", "total_charges"]);
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const customer = Object.fromEntries(new FormData(form));
+      for (const field of numericFields) customer[field] = Number(customer[field]);
+      button.disabled = true;
+      result.hidden = true;
+      result.classList.remove("error");
+
+      try {
+        const response = await fetch("/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(customer)
+        });
+        const body = await response.json();
+        if (!response.ok) {
+          const detail = Array.isArray(body.detail)
+            ? body.detail.map((item) => `${item.loc.join(".")}: ${item.msg}`).join("; ")
+            : body.detail;
+          throw new Error(detail || "Prediction request failed.");
+        }
+        result.textContent = `Prediction: ${body.prediction} | Churn probability: ${(body.probability * 100).toFixed(1)}% | Model version: ${body.model_version}`;
+      } catch (error) {
+        result.textContent = `Unable to predict: ${error.message}`;
+        result.classList.add("error");
+      } finally {
+        result.hidden = false;
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
