@@ -61,6 +61,8 @@ To supply different paths:
 python -m app.train --data data/Telco_customer_churn.xlsx --output artifacts/churn_model.joblib
 ```
 
+For safety, training accepts dataset files only from the project `data/` directory and saves model artifacts only under `artifacts/`. Relative paths are resolved from the repository root.
+
 The split is stratified and reproducible. The saved artifact contains the fitted scikit-learn pipeline, model version, and evaluation metrics. The API does not generate fallback or mock predictions: train the artifact before starting the API.
 
 ## Run and test

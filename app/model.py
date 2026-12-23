@@ -23,8 +23,25 @@ from sklearn.preprocessing import OneHotEncoder
 from app.data import CATEGORICAL_FEATURES, FEATURE_COLUMNS, NUMERIC_FEATURES, prepare_data
 
 MODEL_VERSION = "1.0.0"
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+DATA_DIRECTORY = PROJECT_ROOT / "data"
+ARTIFACTS_DIRECTORY = PROJECT_ROOT / "artifacts"
 DEFAULT_DATA_PATH = Path("data/Telco_customer_churn.xlsx")
 DEFAULT_MODEL_PATH = Path("artifacts/churn_model.joblib")
+
+
+def _resolve_training_path(path: Path, allowed_directory: Path, label: str) -> Path:
+    allowed_root = allowed_directory.resolve()
+    if allowed_root != allowed_directory:
+        raise ValueError(f"{label} directory must not be a symlink")
+
+    candidate = path if path.is_absolute() else PROJECT_ROOT / path
+    resolved = candidate.resolve()
+    try:
+        resolved.relative_to(allowed_root)
+    except ValueError as error:
+        raise ValueError(f"{label} path must be inside {allowed_root}") from error
+    return resolved
 
 
 def build_pipeline() -> Pipeline:
@@ -61,6 +78,8 @@ def train_model(
     data_path: Path = DEFAULT_DATA_PATH,
     model_path: Path = DEFAULT_MODEL_PATH,
 ) -> dict[str, Any]:
+    data_path = _resolve_training_path(data_path, DATA_DIRECTORY, "Dataset")
+    model_path = _resolve_training_path(model_path, ARTIFACTS_DIRECTORY, "Model output")
     if not data_path.is_file():
         raise FileNotFoundError(f"Dataset not found: {data_path}")
 
