@@ -30,7 +30,7 @@ jobs:
         run: python -m app.train
 
       - name: Run tests
-        run: pytest
+        run: pytest --cov=app --cov-report=xml:coverage.xml --cov-report=term-missing
 
       - name: Analyze with SonarQube Cloud
         uses: SonarSource/sonarqube-scan-action@v6

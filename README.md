@@ -77,6 +77,12 @@ Open [http://localhost:8000](http://localhost:8000). Interactive API documentati
 pytest
 ```
 
+The CI workflow also generates a coverage report for SonarQube Cloud:
+
+```bash
+pytest --cov=app --cov-report=term-missing
+```
+
 The API also supports:
 
 - `GET /health` — returns `{"status":"ok"}`.
